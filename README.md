@@ -398,7 +398,7 @@ Primjeri korišćenih promptova:
 - Predloži pytest testove za provjeru implementiranih obrazaca dizajna.
 
 Predložena rješenja su analizirana, prilagođena strukturi projekta i provjerena kroz izvršavanje testova.
-```
+
 
 
 ---
@@ -482,3 +482,4 @@ Generisani kod je pregledan i provjeren praktičnim izvršavanjem testova i alat
 
 ---
 
+```
