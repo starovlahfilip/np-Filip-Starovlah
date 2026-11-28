@@ -1,0 +1,39 @@
+
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Preuzimanje repozitorijuma
+        uses: actions/checkout@v4
+
+      - name: Podešavanje Python-a
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalacija zavisnosti
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Ruff provjera
+        run: ruff check .
+
+      - name: Mypy provjera
+        run: mypy src tests
+
+      - name: Pytest testovi
+        run: pytest -v
+
+      - name: Bandit bezbjednosna provjera
+        run: bandit -r src
+
+      - name: Pip-audit provjera zavisnosti
+        run: pip-audit --skip-editable

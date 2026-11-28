@@ -9,7 +9,7 @@ class ServisRezervacija:
     def obradi_rezervacije(self) -> None:
         rezervacije = self.izvor.ucitaj_rezervacije()
 
-        ukupan_prihod = 0
+        ukupan_prihod: float = 0.0
         ukupan_broj_noci = 0
         skupe_rezervacije = []
 
