@@ -1,5 +1,4 @@
 
-import random
 import timeit
 
 import dask.array as da
@@ -10,13 +9,14 @@ from src.optimizacija.optimizovana import obradi_podatke_numpy
 
 
 def main() -> None:
-    random.seed(42)
+    generator = np.random.default_rng(42)
 
     broj_elemenata = 10_000_000
-    podaci = [
-        random.uniform(1, 1000)
-        for _ in range(broj_elemenata)
-    ]
+    podaci = generator.uniform(
+        1,
+        1000,
+        size=broj_elemenata,
+    ).tolist()
 
     numpy_podaci = np.array(podaci, dtype=np.float64)
 
