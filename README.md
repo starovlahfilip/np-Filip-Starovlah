@@ -403,83 +403,110 @@ Predložena rješenja su analizirana, prilagođena strukturi projekta i provjere
 
 ---
 
-## Mini projekat 4 – Testiran i obezbijeđen API
+---
+
+## Mini projekat 4 – Optimizacija i skaliranje
 
 ### Opis projekta
 
-Cilj projekta je razvoj i testiranje REST API servisa za obračun cijene hotelske rezervacije. API je implementiran korišćenjem FastAPI frameworka i omogućava obračun ukupne cijene na osnovu broja noćenja, cijene po noćenju i odobrenog popusta.
+Cilj projekta je analiza i optimizacija performansi Python programa za obradu numeričkih podataka, kao i ispitivanje mogućnosti skaliranja obrade korišćenjem Dask biblioteke.
 
-Implementirana su dva endpoint-a:
+Za eksperiment je razvijena funkcija koja obrađuje numerički skup podataka i računa osnovne statističke pokazatelje:
 
-- `POST /cijena` – obračunava ukupnu cijenu rezervacije.
-- `GET /health` – provjerava dostupnost API servisa.
+- Minimalnu vrijednost.
+- Maksimalnu vrijednost.
+- Aritmetičku sredinu.
+- Varijansu.
 
-### Obračun cijene i validacija podataka
+Implementacija je organizovana u zasebne module kako bi se omogućilo poređenje različitih pristupa obradi podataka.
 
-Za obračun cijene koristi se formula:
+### Korišćene tehnologije
 
-`ukupna_cijena = broj_noci * cijena_noci * (1 - popust)`
+- **Python** – osnovna implementacija algoritma.
+- **NumPy** – optimizovana obrada numeričkih nizova.
+- **Dask** – podjela velikih skupova podataka na particije i njihova obrada.
+- **timeit** – mjerenje vremena izvršavanja.
+- **cProfile** – profilisanje programa i identifikovanje dijelova koji najviše utiču na performanse.
 
-Prilikom prijema zahtjeva vrši se validacija ulaznih podataka:
+### Profilisanje osnovne implementacije
 
-- Broj noćenja mora biti između 1 i 30.
-- Cijena po noćenju mora biti veća od nule i ne smije prelaziti 10.000.
-- Popust mora biti u rasponu od 0 do 1 (0–100%).
-- Neispravni podaci odbijaju se HTTP statusom `422`.
+Prva verzija funkcije implementirana je korišćenjem standardnih Python petlji. Za računanje statističkih pokazatelja korišćena su dva prolaska kroz listu podataka.
 
-Za definisanje i validaciju ulaznih podataka korišćen je Pydantic, dok FastAPI obrađuje HTTP zahtjeve i formira odgovore.
+Za analizu performansi korišćeni su `timeit` i `cProfile`.
 
-### Testiranje API-ja
+Profilisanje je pokazalo da funkcija `obradi_podatke` predstavlja značajan dio ukupnog vremena izvršavanja. Na osnovu toga, odlučeno je da se obrada optimizuje korišćenjem NumPy biblioteke.
 
-Za testiranje je korišćen `pytest` i FastAPI `TestClient`.
+Početno mjerenje izvršeno je nad skupom od 1.000.000 elemenata, a prosječno vrijeme izvršavanja iznosilo je 0,191287 sekundi.
 
-Implementirano je 8 testova koji obuhvataju:
+### Optimizacija pomoću NumPy biblioteke
 
-1. Provjeru dostupnosti API-ja putem `/health`.
-2. Obračun cijene bez popusta.
-3. Obračun cijene sa popustom.
-4. Minimalan dozvoljeni broj noćenja.
-5. Maksimalan dozvoljeni broj noćenja.
-6. Odbijanje zahtjeva sa nulom noćenja.
-7. Odbijanje negativne cijene noćenja.
-8. Odbijanje popusta većeg od 100%.
+Napravljen je drugi pristup obradi podataka korišćenjem NumPy biblioteke.
 
-### Automatizovana provjera kvaliteta koda
+Umjesto eksplicitnih Python petlji, za računanje statističkih vrijednosti korišćene su NumPy funkcije `min()`, `max()`, `mean()` i `var()`.
 
-Za automatizaciju provjera korišćen je GitHub Actions. Workflow se pokreće prilikom slanja izmjena na GitHub i prilikom kreiranja Pull Request-a.
+Mjerenje je izvršeno nad istim skupom od 1.000.000 elemenata.
 
-U okviru CI procesa izvršavaju se:
+| Implementacija | Vrijeme izvršavanja |
+|---|---:|
+| Osnovni Python | 0,191287 s |
+| NumPy | 0,010524 s |
 
-- **Ruff** – provjera kvaliteta i stila Python koda.
-- **Mypy** – statička provjera tipova.
-- **Pytest** – automatsko izvršavanje testova.
+**Ostvareno ubrzanje: 18,18 puta.**
 
-### Bezbjednosni rizici i mjere zaštite
+Rezultati obje implementacije provjereni su međusobnim poređenjem. Dobijene vrijednosti bile su jednake ili su imale zanemarljive razlike usljed numeričke preciznosti računanja decimalnih brojeva.
 
-Identifikovani su sljedeći potencijalni rizici:
+### Skaliranje pomoću Dask biblioteke
 
-1. **Neispravni ulazni podaci** – mogu izazvati greške u obračunu ili neočekivano ponašanje aplikacije. Ublažavaju se validacijom podataka pomoću Pydantic modela i ograničavanjem dozvoljenih vrijednosti.
+Nakon optimizacije pomoću NumPy biblioteke, izvršen je dodatni eksperiment nad većim skupom od 10.000.000 elemenata.
 
-2. **Prevelik broj zahtjeva** – veliki broj zahtjeva u kratkom vremenskom periodu može opteretiti servis. U produkcionom okruženju rizik se može smanjiti uvođenjem ograničenja broja zahtjeva (rate limiting).
+Za Dask je korišćena podjela podataka na 10 particija, pri čemu je svaka particija sadržala po 1.000.000 elemenata.
 
-3. **Nezaštićena komunikacija** – prenos podataka bez enkripcije može omogućiti njihovo presretanje. U produkcionom okruženju potrebno je koristiti HTTPS protokol.
+Za izvršavanje svih statističkih operacija korišćen je zajednički `dask.compute()` poziv.
 
-4. **Poznate ranjivosti biblioteka** – korišćenje zastarjelih ili ranjivih zavisnosti može ugroziti aplikaciju. Rizik se smanjuje redovnim provjerama i ažuriranjem biblioteka.
+Rezultati poređenja:
+
+| Implementacija | Broj elemenata | Vrijeme |
+|---|---:|---:|
+| NumPy | 10.000.000 | 0,091618 s |
+| Dask | 10.000.000 | 0,085983 s |
+
+Dask je u ovom eksperimentu ostvario približno **1,07 puta bolje vrijeme izvršavanja** u odnosu na NumPy.
+
+Rezultati su dodatno provjereni poređenjem izračunatih statističkih vrijednosti.
+
+### Grafički prikaz rezultata
+
+```mermaid
+xychart-beta
+    title "Poređenje vremena izvršavanja"
+    x-axis ["Python 1M", "NumPy 1M", "NumPy 10M", "Dask 10M"]
+    y-axis "Vrijeme (sekunde)" 0 --> 0.20
+    bar [0.191287, 0.010524, 0.091618, 0.085983]
+```
+
+### Zaključak
+
+Eksperiment je pokazao značaj optimizacije algoritama i korišćenja odgovarajućih biblioteka za obradu podataka.
+
+NumPy implementacija ostvarila je približno 18 puta bolje vrijeme izvršavanja u odnosu na osnovnu Python implementaciju pri obradi jednog miliona elemenata.
+
+Dodatnim eksperimentom nad deset miliona elemenata pokazano je da Dask može efikasno organizovati obradu podataka kroz particije. U izvršenom mjerenju ostvario je blago bolje vrijeme od NumPy implementacije.
+
+Rezultati pokazuju da izbor tehnologije zavisi od veličine skupa podataka i načina obrade. NumPy je veoma efikasan za numeričke operacije nad nizovima, dok Dask pruža mogućnost organizovanja obrade većih skupova podataka kroz particije i potencijalnog distribuiranja izvršavanja.
 
 ### Korišćenje AI alata
 
-AI alat korišćen je kao podrška pri definisanju API endpoint-a, validaciji ulaznih podataka, pisanju testova i podešavanju automatizovanih provjera kvaliteta koda.
+AI alat korišćen je kao podrška tokom razvoja projekta, analize performansi, optimizacije koda i razumijevanja rada biblioteka NumPy i Dask.
 
 Primjeri korišćenih promptova:
 
-- Kako implementirati REST API pomoću FastAPI frameworka?
-- Kako definisati Pydantic modele za validaciju ulaznih podataka?
-- Kako testirati FastAPI endpoint-e pomoću pytest i TestClient?
-- Kako podesiti GitHub Actions za Ruff, Mypy i Pytest?
-- Koji su najčešći bezbjednosni rizici kod jednostavnih REST API servisa?
+- Kako implementirati osnovnu funkciju za računanje statističkih pokazatelja u Pythonu?
+- Kako koristiti cProfile i timeit za analizu performansi Python programa?
+- Kako optimizovati obradu numeričkih podataka pomoću NumPy biblioteke?
+- Kako koristiti Dask za podjelu velikog skupa podataka na particije?
+- Kako uporediti vrijeme izvršavanja različitih implementacija i izračunati ostvareno ubrzanje?
 
-Generisani kod je pregledan i provjeren praktičnim izvršavanjem testova i alata za kontrolu kvaliteta.
+Predložena rješenja su prilagođena strukturi projekta, a njihova ispravnost provjerena je izvršavanjem programa i testova.
 
 ---
-
 ```
